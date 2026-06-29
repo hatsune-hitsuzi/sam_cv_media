@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SAM Prompt Studio</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brandMark">SAM</div>
+        <div>
+          <h1 data-i18n="app.title">SAM Prompt Studio</h1>
+          <p id="statusText">Ready</p>
+        </div>
+      </div>
+      <div class="topActions">
+        <label class="languagePicker">
+          <span data-i18n="language">Language</span>
+          <select id="languageSelect" aria-label="Language">
+            <option value="zh-Hant" data-i18n="languages.zhHant">&#32321;&#20013;</option>
+            <option value="en">English</option>
+            <option value="ja" data-i18n="languages.ja">&#26085;&#26412;&#35486;</option>
+          </select>
+        </label>
+        <label class="fileButton">
+          <input id="fileInput" type="file" accept="image/*" />
+          <span data-i18n="uploadImage">Upload image</span>
+        </label>
+        <button id="downloadButton" type="button" disabled data-i18n="downloadMask">Download mask</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewer">
+        <div id="dropZone" class="dropZone">
+          <div id="emptyState" class="emptyState">
+            <div class="emptyTitle" data-i18n="dropImage">Drop an image</div>
+            <div class="emptyMeta">PNG / JPEG / WebP</div>
+          </div>
+          <div id="stage" class="stage" hidden>
+            <img id="sourceImage" alt="Uploaded source" draggable="false" />
+            <img id="maskOverlay" alt="" draggable="false" />
+            <canvas id="promptCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidePanel">
+        <section class="toolBlock">
+          <h2 data-i18n="prompt">Prompt</h2>
+          <div class="promptTabs" role="group" aria-label="Prompt type">
+            <button type="button" data-prompt-type="point" data-i18n="promptTypes.point" class="active">Point</button>
+            <button type="button" data-prompt-type="box" data-i18n="promptTypes.box">Box</button>
+            <button type="button" data-prompt-type="text" data-i18n="promptTypes.text">Text</button>
+            <button type="button" data-prompt-type="mask" data-i18n="promptTypes.mask">Mask</button>
+          </div>
+        </section>
+
+        <section id="pointControls" class="toolBlock promptControls">
+          <h2 data-i18n="promptTypes.point">Point</h2>
+          <div class="segmented" role="group" aria-label="Point label">
+            <button id="foregroundButton" type="button" class="active" data-i18n="foreground">Foreground</button>
+            <button id="backgroundButton" type="button" data-i18n="background">Background</button>
+          </div>
+          <label class="toggleRow">
+            <input id="hoverToggle" type="checkbox" />
+            <span data-i18n="hoverPreview">Hover preview</span>
+          </label>
+        </section>
+
+        <section id="boxControls" class="toolBlock promptControls" hidden>
+          <h2 data-i18n="promptTypes.box">Box</h2>
+          <dl class="modelInfo">
+            <div>
+              <dt data-i18n="currentBox">Current box</dt>
+              <dd id="boxValue">-</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="textControls" class="toolBlock promptControls" hidden>
+          <h2 data-i18n="promptTypes.text">Text</h2>
+          <input id="textPrompt" class="textInput" type="text" placeholder="person, car, cup" data-i18n-placeholder="textPlaceholder" />
+          <label class="rangeRow">
+            <span data-i18n="threshold">Threshold</span>
+            <input id="textThreshold" type="range" min="0.01" max="0.60" step="0.01" value="0.10" />
+            <strong id="textThresholdValue">0.10</strong>
+          </label>
+          <button id="runTextButton" type="button" class="fullButton" disabled data-i18n="runTextPrompt">Run text prompt</button>
+        </section>
+
+        <section id="maskControls" class="toolBlock promptControls" hidden>
+          <h2 data-i18n="promptTypes.mask">Mask</h2>
+          <button id="useLastMaskButton" type="button" class="fullButton" disabled data-i18n="useLastMask">Use last mask</button>
+          <label class="fileButton maskFileButton">
+            <input id="maskFileInput" type="file" accept="image/*" />
+            <span data-i18n="uploadMask">Upload mask</span>
+          </label>
+          <button id="runMaskButton" type="button" class="fullButton" disabled data-i18n="runMaskPrompt">Run mask prompt</button>
+        </section>
+
+        <section class="toolBlock">
+          <h2 data-i18n="actions">Actions</h2>
+          <div class="buttonRow">
+            <button id="undoButton" type="button" disabled data-i18n="undo">Undo</button>
+            <button id="clearButton" type="button" disabled data-i18n="clear">Clear</button>
+          </div>
+        </section>
+
+        <section class="toolBlock">
+          <h2 data-i18n="result">Result</h2>
+          <dl class="stats">
+            <div>
+              <dt data-i18n="mode">Mode</dt>
+              <dd id="promptModeValue">Point</dd>
+            </div>
+            <div>
+              <dt data-i18n="points">Points</dt>
+              <dd id="pointCount">0</dd>
+            </div>
+            <div>
+              <dt data-i18n="score">Score</dt>
+              <dd id="scoreValue">-</dd>
+            </div>
+            <div>
+              <dt data-i18n="area">Area</dt>
+              <dd id="areaValue">-</dd>
+            </div>
+            <div>
+              <dt data-i18n="textBox">Text box</dt>
+              <dd id="textDetectionValue">-</dd>
+            </div>
+            <div>
+              <dt data-i18n="maskPrompt">Mask prompt</dt>
+              <dd id="maskPromptValue">-</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="toolBlock">
+          <h2 data-i18n="model">Model</h2>
+          <div class="modelSwitcher">
+            <label class="selectRow">
+              <span data-i18n="samModel">SAM model</span>
+              <select id="samModelSelect"></select>
+            </label>
+            <button id="switchModelButton" type="button" class="fullButton" disabled data-i18n="switchModel">
+              Switch model
+            </button>
+            <p id="modelSwitchHint" class="modelHint">-</p>
+          </div>
+          <dl class="modelInfo">
+            <div>
+              <dt>SAM</dt>
+              <dd id="modelState">Idle</dd>
+            </div>
+            <div>
+              <dt data-i18n="promptTypes.text">Text</dt>
+              <dd id="textModelState">Idle</dd>
+            </div>
+            <div>
+              <dt data-i18n="device">Device</dt>
+              <dd id="deviceValue">-</dd>
+            </div>
+            <div>
+              <dt data-i18n="image">Image</dt>
+              <dd id="imageSize">-</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>
